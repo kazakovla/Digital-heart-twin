@@ -32,6 +32,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 N_STRATA = 5
+UNIFORM_ATTENTION = False   # абляция: равномерное усреднение вместо внимания
 
 
 @dataclass
@@ -111,6 +112,8 @@ class StratifiedAttention(nn.Module):
 
         logits = torch.einsum("nhd,nkhd->nkh", q, kk) / self.d_head**0.5
         logits = logits + self.edge_bias(e)                        # (N,K,H)
+        if UNIFORM_ATTENTION:
+            logits = torch.zeros_like(logits)
         attn = self.drop(torch.softmax(logits, dim=1))
         self.last_attn = attn.detach()          # (N, K, H) -- для анализа по стратам
 

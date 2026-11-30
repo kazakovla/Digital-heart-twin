@@ -28,7 +28,7 @@ import time
 
 import numpy as np
 
-from fem_core import ENDO_LV, ENDO_RV, cavity_volume_closed
+from fem_core import boundary_edge_loops, cavity_volume_capped, ENDO_LV, ENDO_RV, cavity_volume_closed
 from fem_solver import Geometry, Loading, Material, solve
 
 RANGES = {
@@ -83,11 +83,17 @@ def run_geometry(geom_path: str, n_samples: int, out_dir: str,
         return
 
     geo, meta = load_geometry(geom_path)
+    from fix_septum_labels import check_boundary_labels
+    ok, frac = check_boundary_labels(geo.coords, geo.faces, geo.face_type)
+    if not ok:
+        raise SystemExit(f"[{case}] разметка границ не прошла контроль: "
+                         f"{frac:.1%} эпикарда смотрит в полость желудочка")
     params = sample_params(n_samples, seed)
     f_lv = geo.faces[geo.face_type == ENDO_LV]
     f_rv = geo.faces[geo.face_type == ENDO_RV]
-    v0_lv = cavity_volume_closed(geo.coords, f_lv)
-    v0_rv = cavity_volume_closed(geo.coords, f_rv)
+    loops_lv, loops_rv = boundary_edge_loops(f_lv), boundary_edge_loops(f_rv)
+    v0_lv = cavity_volume_capped(geo.coords, f_lv, loops_lv)
+    v0_rv = cavity_volume_capped(geo.coords, f_rv, loops_rv)
 
     disp, kept, infos = [], [], []
     t_total = time.time()
@@ -101,15 +107,22 @@ def run_geometry(geom_path: str, n_samples: int, out_dir: str,
         if not info["ok"]:
             print(f"[{case}] {i:3d} расходимость, отброшено")
             continue
-        # Физический контроль: при диастолическом давлении полости должны
-        # РАСШИРЯТЬСЯ. Именно этой проверки не хватало в первой версии.
-        dv_lv = cavity_volume_closed(geo.coords + u, f_lv) / v0_lv - 1.0
-        dv_rv = cavity_volume_closed(geo.coords + u, f_rv) / v0_rv - 1.0
-        if dv_lv <= 0 or dv_rv <= 0:
+        # Физический контроль. ЛЖ нагружен наибольшим давлением и обязан
+        # расширяться; суммарный объём полостей тоже обязан расти. Объём ПЖ
+        # может слегка уменьшиться при большом перепаде p_ЛЖ - p_ПЖ за счёт
+        # прогиба перегородки в сторону ПЖ (диастолическое взаимовлияние
+        # желудочков) -- такие случаи допускаются и отмечаются в журнале.
+        dv_lv = cavity_volume_capped(geo.coords + u, f_lv, loops_lv) / v0_lv - 1.0
+        dv_rv = cavity_volume_capped(geo.coords + u, f_rv, loops_rv) / v0_rv - 1.0
+        dv_tot = (dv_lv * v0_lv + dv_rv * v0_rv) / (v0_lv + v0_rv)
+        if dv_lv <= 0 or dv_tot <= 0:
             raise RuntimeError(
-                f"[{case}] объём полости уменьшился под давлением "
+                f"[{case}] объём полостей уменьшился под давлением "
                 f"(dV_LV={dv_lv:+.3f}, dV_RV={dv_rv:+.3f}) -- проверьте "
-                f"ориентацию граней (src/fix_face_orientation.py)")
+                f"ориентацию и разметку граней")
+        if dv_rv <= 0:
+            print(f"[{case}] {i:3d} объём ПЖ уменьшился на {-dv_rv * 100:.1f} % "
+                  f"(p_ЛЖ={p_lv:.1f}, p_ПЖ={p_lv * p_ratio:.1f} мм рт. ст.): прогиб перегородки")
         disp.append(u.astype(np.float32))
         kept.append(p)
         infos.append((dt, info["iters"], info["u_max"], info["J_min"],
@@ -157,8 +170,11 @@ def main() -> None:
         paths = [p for p in paths
                  if os.path.basename(p).replace("geom_", "").replace(".npz", "")
                  in a.cases]
-    for k, p in enumerate(paths):
-        run_geometry(p, a.n_per_geom, a.out_dir, a.n_steps, seed=1000 + k)
+    for p in paths:
+        # зерно привязано к номеру случая (01 -> 1000, 02 -> 1001, ...), а не к
+        # позиции в списке: так выборка параметров не зависит от --cases
+        case = int(os.path.basename(p).replace("geom_", "").replace(".npz", ""))
+        run_geometry(p, a.n_per_geom, a.out_dir, a.n_steps, seed=999 + case)
 
 
 if __name__ == "__main__":

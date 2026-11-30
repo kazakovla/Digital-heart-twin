@@ -214,6 +214,19 @@ def prepare_case(case: str, raw_dir: str, out_dir: str,
     face_type[endo_rv] = 2
     face_type[is_base] = 3
 
+    # правожелудочковая поверхность перегородки имеет rho ~ 1 (в UVC перегородка
+    # относится к ЛЖ) и по правилу выше попадает в эпикард -- переносим её в
+    # эндокард ПЖ лучевым тестом и проверяем разметку (см. fix_septum_labels.py)
+    from fix_septum_labels import (reclassify_rv_septum, harmonize_cavity_labels,
+                                   check_boundary_labels)
+    face_type, _info = reclassify_rv_septum(coords, faces, face_type)
+    face_type, _ = harmonize_cavity_labels(faces, face_type)
+    ok, frac = check_boundary_labels(coords, faces, face_type)
+    if not ok:
+        raise RuntimeError(f"[{case}] контроль разметки границ: {frac:.1%} эпикарда смотрит в полость")
+    is_epi = face_type == 0
+    endo_rv = face_type == 2
+
     print(
         f"[{case}] границы: epi={int(is_epi.sum())} endoLV={int(endo_lv.sum())} "
         f"endoRV={int(endo_rv.sum())} base={int(is_base.sum())}"

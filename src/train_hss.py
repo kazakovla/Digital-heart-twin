@@ -47,6 +47,9 @@ TEST_CASES = ["10", "11"]
 COORD_SCALE_MM = 60.0     # общий масштаб для всех сердец (сохраняет размер)
 
 
+ABLATION = 'none'   # none | knn | onehot | uniform | nocoords | nocoords_onehot (абляционный анализ, раздел 4.3 ВКР)
+
+
 def load_geometry_cache(geom_dir: Path, case: str, k_neighbors: int, seed: int,
                         n_nodes: int = 0) -> dict:
     """
@@ -78,11 +81,28 @@ def load_geometry_cache(geom_dir: Path, case: str, k_neighbors: int, seed: int,
         node_ids = np.sort(rng.choice(len(coords), n_nodes, replace=False))
     else:
         node_ids = np.arange(len(coords))
+    if 'onehot' in ABLATION:
+        # вместо полей Лапласа -- прямое кодирование принадлежности границам
+        from fem_core import boundary_node_sets
+        S = boundary_node_sets(faces, face_type, len(coords))
+        bd = np.stack([S['base'], S['epi'], S['endo_lv'], S['endo_rv']], axis=1).astype(np.float64)
+        laplace = np.concatenate([bd, (bd.sum(1, keepdims=True) == 0).astype(np.float64)], axis=1)
     x, laplace, f0, s0 = x[node_ids], laplace[node_ids], f0[node_ids], s0[node_ids]
 
-    nb_idx, strata = build_stratified_neighborhoods(x, k_neighbors, seed)
+    if ABLATION == 'knn':
+        # вместо стратифицированной выборки -- K ближайших соседей;
+        # номер страты сохраняется как признак ребра (по тем же порогам)
+        from scipy.spatial import cKDTree
+        from graph_features import pairwise_distance_percentiles
+        dist, nb_idx = cKDTree(x).query(x, k=k_neighbors + 1)
+        dist, nb_idx = dist[:, 1:], nb_idx[:, 1:].astype(np.int64)
+        thr = pairwise_distance_percentiles(x, seed)
+        strata = np.minimum(np.searchsorted(thr, dist), 4).astype(np.int8)
+    else:
+        nb_idx, strata = build_stratified_neighborhoods(x, k_neighbors, seed)
     xn = x / COORD_SCALE_MM
-    node_feats = np.concatenate([f0, s0, laplace, xn], axis=1).astype(np.float32)
+    xin = np.zeros_like(xn) if 'nocoords' in ABLATION else xn   # абляция: без абсолютных координат узла
+    node_feats = np.concatenate([f0, s0, laplace, xin], axis=1).astype(np.float32)
     rel = (xn[nb_idx] - xn[:, None, :]).astype(np.float32)
 
     return {
@@ -152,7 +172,12 @@ def main() -> None:
     ap.add_argument("--n-nodes", type=int, default=2500,
                     help="размер прореженного графа при обучении")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--ablation", default="none", choices=["none", "knn", "onehot", "uniform", "nocoords", "nocoords_onehot"])
     args = ap.parse_args()
+    global ABLATION
+    ABLATION = args.ablation
+    import hss_model
+    hss_model.UNIFORM_ATTENTION = (args.ablation == "uniform")
 
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)

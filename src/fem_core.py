@@ -151,3 +151,50 @@ def cavity_volume(coords: np.ndarray, faces: np.ndarray) -> float:
     """
     p0, p1, p2 = coords[faces[:, 0]], coords[faces[:, 1]], coords[faces[:, 2]]
     return float(np.abs(np.einsum("ij,ij->i", p0, np.cross(p1, p2)).sum()) / 6.0)
+
+
+def boundary_edge_loops(faces: np.ndarray) -> list:
+    """Контуры свободных рёбер поверхности (отверстия), с обходом по ориентации граней."""
+    from collections import defaultdict
+    cnt, directed = defaultdict(int), {}
+    for f in faces:
+        for a, b in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0])):
+            k = (min(a, b), max(a, b))
+            cnt[k] += 1
+            directed[k] = (a, b)
+    nxt = {}
+    for k, c in cnt.items():
+        if c == 1:
+            a, b = directed[k]
+            nxt[a] = b
+    loops, seen = [], set()
+    for s0 in list(nxt):
+        if s0 in seen:
+            continue
+        loop, v = [s0], nxt[s0]
+        seen.add(s0)
+        while v != s0 and v in nxt and v not in seen:
+            loop.append(v)
+            seen.add(v)
+            v = nxt[v]
+        loops.append(np.asarray(loop))
+    return loops
+
+
+def cavity_volume_capped(coords: np.ndarray, faces: np.ndarray, loops=None) -> float:
+    """
+    Объём полости (мм^3): поверхность эндокарда замыкается «крышкой» на каждом
+    отверстии (веер треугольников к центру контура), объём -- по теореме о
+    дивергенции. В отличие от cavity_volume_closed, не зависит от выбора
+    точки замыкания и даёт объём полости, а не его относительную оценку.
+    """
+    loops = boundary_edge_loops(faces) if loops is None else loops
+    p0, p1, p2 = coords[faces[:, 0]], coords[faces[:, 1]], coords[faces[:, 2]]
+    v = np.einsum("ij,ij->i", p0, np.cross(p1, p2)).sum()
+    for L in loops:
+        if len(L) < 3:
+            continue
+        c = coords[L].mean(axis=0)
+        a, b = coords[L], coords[np.roll(L, -1)]
+        v += np.einsum("ij,ij->i", b, np.cross(a, np.broadcast_to(c, a.shape))).sum()
+    return float(abs(v) / 6.0)

@@ -1,0 +1,15 @@
+base             val 19.81 train  9.87 sub 24.67 full 24.64 node 0.505 med 0.343 p95 1.442 R2 0.932 Errm 6.09 t 300ms epoch_best? attn [0.116 0.08  0.05  0.023 0.01 ]
+base_s1          val 19.50 train 10.82 sub 23.58 full 23.74 node 0.495 med 0.333 p95 1.442 R2 0.935 Errm 5.98 t 309ms epoch_best? attn [0.136 0.078 0.043 0.02  0.009]
+base_s2          val 19.10 train  8.95 sub 23.88 full 23.62 node 0.483 med 0.322 p95 1.419 R2 0.938 Errm 5.82 t 291ms epoch_best? attn [0.122 0.081 0.048 0.02  0.007]
+knn              val 19.87 train  8.10 sub 23.86 full 25.78 node 0.528 med 0.354 p95 1.541 R2 0.927 Errm 6.33 t 286ms epoch_best? attn [0.065 0.042 0.    0.    0.   ]
+uniform          val 21.67 train 14.70 sub 27.67 full 27.79 node 0.569 med 0.392 p95 1.597 R2 0.918 Errm 7.03 t 565ms epoch_best? attn [0.062 0.062 0.062 0.062 0.062]
+onehot           val 20.19 train 10.36 sub 24.44 full 24.31 node 0.505 med 0.348 p95 1.448 R2 0.936 Errm 6.09 t 287ms epoch_best? attn [0.117 0.079 0.049 0.025 0.012]
+nocoords         val 20.12 train  9.16 sub 24.89 full 24.48 node 0.496 med 0.327 p95 1.494 R2 0.933 Errm 6.03 t 393ms epoch_best? attn [0.116 0.08  0.049 0.023 0.011]
+nocoords_onehot  val 20.59 train  9.57 sub 24.61 full 24.59 node 0.491 med 0.326 p95 1.471 R2 0.934 Errm 5.92 t 348ms epoch_best? attn [0.113 0.08  0.051 0.024 0.011]
+base_s1: хуже в 6/32, ср. изм -3.7%, p=0.00023
+base_s2: хуже в 7/32, ср. изм -4.1%, p=1.4e-05
+knn: хуже в 30/32, ср. изм +4.6%, p=6.4e-08
+uniform: хуже в 27/32, ср. изм +12.8%, p=9.5e-07
+onehot: хуже в 15/32, ср. изм -1.3%, p=0.22
+nocoords: хуже в 15/32, ср. изм -0.7%, p=0.28
+nocoords_onehot: хуже в 16/32, ср. изм -0.2%, p=1
