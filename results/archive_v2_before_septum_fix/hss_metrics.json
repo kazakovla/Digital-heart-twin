@@ -1,8 +1,8 @@
 {
   "config": {
-    "geom_dir": "/home/claude/work/Digital-heart-twin/data/geom",
-    "fea_dir": "/home/claude/work/Digital-heart-twin/data/fea",
-    "out_dir": "/home/claude/work/Digital-heart-twin/results",
+    "geom_dir": "data/geom",
+    "fea_dir": "data/fea",
+    "out_dir": "results",
     "epochs": 80,
     "lr": 0.0006,
     "hidden": 96,
