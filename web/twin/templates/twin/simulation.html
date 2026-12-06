@@ -1,0 +1,54 @@
+{% extends "twin/base.html" %}
+{% load static %}
+{% block title %}Расчёт №{{ sim.pk }}{% endblock %}
+{% block content %}
+<h1>Расчёт №{{ sim.pk }} · <a href="{{ g.get_absolute_url }}">{{ g.name }}</a></h1>
+{% if not sim.in_training_range %}<div class="msg warning">Часть параметров вне диапазона обучающей выборки:
+  эмулятор экстраполирует, точность не гарантируется.</div>{% endif %}
+<div class="grid2">
+  <div>
+    <h2>Параметры</h2>
+    <table class="kv">{% for name, v in rows %}<tr><th>{{ name }}</th><td>{{ v|floatformat:3 }}</td></tr>{% endfor %}
+      <tr><th>p_ПЖ, мм рт. ст.</th><td>{{ sim.p_rv|floatformat:2 }}</td></tr>
+      {% if sim.note %}<tr><th>Комментарий</th><td>{{ sim.note }}</td></tr>{% endif %}</table>
+    <h2>Результат</h2>
+    <table>
+      <thead><tr><th></th><th>Эмулятор</th><th>КЭА</th></tr></thead>
+      <tr><th>max |u|, мм</th><td>{{ sim.u_max_mm|floatformat:2 }}</td><td>{{ sim.fea_u_max_mm|floatformat:2|default:"—" }}</td></tr>
+      <tr><th>ΔV ЛЖ, %</th><td>{{ sim.dv_lv|floatformat:1 }}</td><td>{{ sim.fea_dv_lv|floatformat:1|default:"—" }}</td></tr>
+      <tr><th>ΔV ПЖ, %</th><td>{{ sim.dv_rv|floatformat:1 }}</td><td>{{ sim.fea_dv_rv|floatformat:1|default:"—" }}</td></tr>
+      <tr><th>Время, с</th><td>{{ sim.emu_time_s|floatformat:3 }}</td><td>{{ sim.fea_time_s|floatformat:1|default:"—" }}</td></tr>
+    </table>
+    {% if sim.err_rel_l2 is not None %}
+    <h2>Ошибка эмулятора относительно КЭА</h2>
+    <table class="kv">
+      <tr><th>δ = ‖û−u‖/‖u‖</th><td>{{ sim.err_rel_l2|floatformat:3 }}</td></tr>
+      <tr><th>Средняя ошибка в узле, мм</th><td>{{ sim.err_node_mean_mm|floatformat:3 }}</td></tr>
+      <tr><th>95-й перцентиль, мм</th><td>{{ sim.err_node_p95_mm|floatformat:3 }}</td></tr>
+      <tr><th>Ускорение</th><td>{{ sim.speedup|floatformat:0 }}×</td></tr>
+    </table>
+    {% else %}
+    <form method="post" action="{% url 'twin:simulation_fea' sim.pk %}" class="inline">{% csrf_token %}
+      <button type="submit">Проверить контрольным КЭА (около 15 с)</button></form>
+    {% endif %}
+    <p>Скачать: <a href="{% url 'twin:simulation_download' sim.pk 'npz' %}">.npz</a> ·
+       <a href="{% url 'twin:simulation_download' sim.pk 'csv' %}">.csv</a></p>
+    <form method="post" action="{% url 'twin:simulation_delete' sim.pk %}">{% csrf_token %}
+      <button class="danger" type="submit">Удалить расчёт</button></form>
+  </div>
+  <div>
+    <div class="controls">
+      <label>Поле: <select id="field">
+        <option value="emu">смещения (эмулятор)</option>
+        {% if sim.fea_file %}<option value="fea">смещения (КЭА)</option><option value="err">ошибка эмулятора</option>{% endif %}
+      </select></label>
+      <label>Масштаб деформации: <input id="scale" type="range" min="0" max="3" step="0.1" value="1"> <span id="scale_v">1.0</span></label>
+      <label><input id="ghost" type="checkbox" checked> исходная форма</label>
+      <label>Срез по длинной оси: <input id="cut" type="range" min="0.05" max="1" step="0.01" value="1"></label>
+    </div>
+    <div id="viewer" class="viewer" data-url="{% url 'twin:simulation_field' sim.pk %}" data-mode="simulation"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+</div>
+<script type="module" src="{% static 'twin/viewer.js' %}"></script>
+{% endblock %}

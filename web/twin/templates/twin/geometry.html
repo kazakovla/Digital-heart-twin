@@ -1,0 +1,58 @@
+{% extends "twin/base.html" %}
+{% load static %}
+{% block title %}{{ g.name }}{% endblock %}
+{% block content %}
+<h1>{{ g.name }}</h1>
+<p class="muted">{{ g.source }}</p>
+<div class="grid2">
+  <div>
+    <table class="kv">
+      <tr><th>Узлов / тетраэдров / граней поверхности</th><td>{{ g.n_nodes }} / {{ g.n_elements }} / {{ g.n_faces }}</td></tr>
+      <tr><th>Объём полости ЛЖ / ПЖ, мл</th><td>{{ g.v_lv0_ml|floatformat:1 }} / {{ g.v_rv0_ml|floatformat:1 }}</td></tr>
+      <tr><th>Контроль разметки границ</th><td>{% if g.labels_ok %}<span class="ok">пройден</span>{% else %}<span class="bad">не пройден</span>{% endif %}
+        ({{ g.epi_facing_frac|floatformat:4 }} площади эпикарда обращено в полость)</td></tr>
+      <tr><th>Подготовка графа</th><td>{% if g.graph_prep_s %}{{ g.graph_prep_s|floatformat:1 }} с{% else %}при первом расчёте{% endif %}</td></tr>
+    </table>
+    <h2>Новый расчёт</h2>
+    <form method="post" action="{% url 'twin:simulate' g.pk %}" class="card params">
+      {% csrf_token %}{{ sim_form.as_p }}
+      <button type="submit">Рассчитать эмулятором</button>
+    </form>
+    <h2>Серия нагружения (кривая «давление — объём»)</h2>
+    <form method="post" action="{% url 'twin:sweep_create' g.pk %}" class="card params">
+      {% csrf_token %}{{ sweep_form.as_p }}
+      <button type="submit">Рассчитать серию</button>
+    </form>
+  </div>
+  <div>
+    <div class="controls">
+      <label>Срез по длинной оси: <input id="cut" type="range" min="0.05" max="1" step="0.01" value="1"></label>
+    </div>
+    <div id="viewer" class="viewer" data-url="{% url 'twin:geometry_surface' g.pk %}" data-mode="geometry"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+</div>
+{% if simulations %}
+<h2>Расчёты</h2>
+<table>
+  <thead><tr><th>№</th><th>μ</th><th>k_f</th><th>k_s</th><th>p ЛЖ</th><th>p ПЖ/ЛЖ</th><th>k_эпи</th><th>k_осн</th>
+    <th>max |u|, мм</th><th>ΔV ЛЖ, %</th><th>ΔV ПЖ, %</th><th>δ</th></tr></thead>
+  <tbody>{% for s in simulations %}
+  <tr><td><a href="{{ s.get_absolute_url }}">{{ s.pk }}</a></td><td>{{ s.mu|floatformat:2 }}</td><td>{{ s.kf|floatformat:1 }}</td>
+    <td>{{ s.ks|floatformat:1 }}</td><td>{{ s.p_lv|floatformat:1 }}</td><td>{{ s.p_ratio|floatformat:2 }}</td>
+    <td>{{ s.k_epi|floatformat:2 }}</td><td>{{ s.k_base|floatformat:1 }}</td><td>{{ s.u_max_mm|floatformat:2 }}</td>
+    <td>{{ s.dv_lv|floatformat:1 }}</td><td>{{ s.dv_rv|floatformat:1 }}</td>
+    <td>{% if s.err_rel_l2 is not None %}{{ s.err_rel_l2|floatformat:3 }}{% else %}—{% endif %}</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% if sweeps %}
+<h2>Серии нагружения</h2>
+<ul>{% for s in sweeps %}<li><a href="{{ s.get_absolute_url }}">Серия №{{ s.pk }}</a>:
+  p ЛЖ {{ s.p_from|floatformat:1 }}…{{ s.p_to|floatformat:1 }} мм рт. ст., {{ s.n_points }} точек,
+  {{ s.total_time_s|floatformat:1 }} с</li>{% endfor %}</ul>
+{% endif %}
+<form method="post" action="{% url 'twin:geometry_delete' g.pk %}" onsubmit="return confirm('Удалить геометрию и все её расчёты?')">
+  {% csrf_token %}<button class="danger" type="submit">Удалить геометрию</button></form>
+<script type="module" src="{% static 'twin/viewer.js' %}"></script>
+{% endblock %}

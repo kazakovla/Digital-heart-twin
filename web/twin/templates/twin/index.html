@@ -1,0 +1,40 @@
+{% extends "twin/base.html" %}
+{% block content %}
+<h1>Геометрии пациентов</h1>
+{% if model.error %}<div class="msg error">{{ model.error }}</div>{% else %}
+<p class="muted">Эмулятор: {{ model.n_params }} параметров, {{ model.n_layers }} слоя внимания,
+  d = {{ model.d_hidden }}, K = {{ model.k_neighbors }} соседей.
+  {% if metrics %}Точность на тестовых пациентах (полные сетки): δ = {{ metrics.delta|floatformat:3 }},
+  R² = {{ metrics.r2|floatformat:3 }}, средняя ошибка в узле {{ metrics.node_err|floatformat:3 }} мм.{% endif %}</p>
+{% endif %}
+{% if geometries %}
+<table>
+  <thead><tr><th>Название</th><th>Источник</th><th>Узлов</th><th>Тетраэдров</th>
+    <th>V ЛЖ, мл</th><th>V ПЖ, мл</th><th>Разметка</th><th>Расчётов</th></tr></thead>
+  <tbody>{% for g in geometries %}
+  <tr><td><a href="{{ g.get_absolute_url }}">{{ g.name }}</a></td><td>{{ g.source }}</td>
+    <td>{{ g.n_nodes }}</td><td>{{ g.n_elements }}</td>
+    <td>{{ g.v_lv0_ml|floatformat:1 }}</td><td>{{ g.v_rv0_ml|floatformat:1 }}</td>
+    <td>{% if g.labels_ok %}<span class="ok">в норме</span>{% else %}<span class="bad">ошибка</span>{% endif %}</td>
+    <td>{{ g.simulations.count }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>Геометрий пока нет. <a href="{% url 'twin:geometry_upload' %}">Загрузите сетку</a> или импортируйте
+  сетки репозитория командой <code>python manage.py import_geometries</code>.</p>
+{% endif %}
+{% if recent %}
+<h2>Последние расчёты</h2>
+<table>
+  <thead><tr><th>№</th><th>Геометрия</th><th>p ЛЖ / ПЖ, мм рт. ст.</th><th>max |u|, мм</th>
+    <th>ΔV ЛЖ, %</th><th>ΔV ПЖ, %</th><th>δ (к КЭА)</th><th>Создан</th></tr></thead>
+  <tbody>{% for s in recent %}
+  <tr><td><a href="{{ s.get_absolute_url }}">{{ s.pk }}</a></td><td>{{ s.geometry }}</td>
+    <td>{{ s.p_lv|floatformat:1 }} / {{ s.p_rv|floatformat:1 }}</td><td>{{ s.u_max_mm|floatformat:2 }}</td>
+    <td>{{ s.dv_lv|floatformat:1 }}</td><td>{{ s.dv_rv|floatformat:1 }}</td>
+    <td>{% if s.err_rel_l2 is not None %}{{ s.err_rel_l2|floatformat:3 }}{% else %}—{% endif %}</td>
+    <td>{{ s.created|date:"d.m.Y H:i" }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}
