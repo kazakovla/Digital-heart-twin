@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An animated explanation of how graph attention predicts deformation in the Digital Heart Twin project.">
+  <title>Graph theory · Digital Heart Twin</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="./story.css">
+  <script type="module" src="./story.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="../" data-text="brand">Digital Heart Twin</a>
+      <nav aria-label="Sections" data-aria="nav">
+        <a href="../#comparison" data-text="compareNav">Comparison</a>
+        <a href="../#inspector" data-text="inspectNav">Graph inspector</a>
+        <a href="./" aria-current="page" data-text="theoryNav">Graph theory</a>
+      </nav>
+      <label class="language" for="language">
+        <span lang="en">EN</span>
+        <input id="language" type="checkbox" aria-label="Русский / English">
+        <span lang="ru">RU</span>
+      </label>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="hero">
+      <p class="eyebrow" data-text="eyebrow">GRAPH THEORY / HEART 10</p>
+      <h1 data-text="title">From a heart mesh to a prediction</h1>
+      <p class="intro" data-text="intro">Follow one point in the heart mesh as the network gathers information from its neighbors and turns it into a 3D displacement.</p>
+    </div>
+
+    <section aria-label="Graph theory animation" data-aria="animation">
+      <p id="status" class="status" role="status" data-text="loading">Loading heart 10…</p>
+      <noscript><p>Enable JavaScript to use this animation. Включите JavaScript для просмотра анимации.</p></noscript>
+      <div class="story-tabs" id="chapters" role="group" aria-label="Animation chapters" data-aria="chapters"></div>
+      <div class="story-grid">
+        <figure>
+          <figcaption class="story-figure-header">
+            <div>
+              <h2 data-text="view">Long-axis view</h2>
+              <span data-text="projection">Mesh and graph projected onto the same section</span>
+            </div>
+            <label class="control" for="node"><span data-text="node">Mesh node</span><select id="node" disabled></select></label>
+          </figcaption>
+          <div class="story-controls">
+            <button type="button" class="action" id="play" disabled data-text="playStory">Play animation</button>
+            <div class="timeline">
+              <label for="timeline"><span data-text="timeline">Animation progress</span><output id="progress" for="timeline" aria-live="off">0%</output></label>
+              <input type="range" id="timeline" min="0" max="1000" step="1" value="0" disabled>
+            </div>
+          </div>
+          <canvas id="story-view" role="img" aria-label="Animated heart mesh, neighbor graph, message passing, and predicted deformation" data-aria="canvas"></canvas>
+          <div id="legend" class="story-legend"></div>
+        </figure>
+
+        <div class="step-card story-card">
+          <p id="chapter-label" class="eyebrow"></p>
+          <div aria-live="polite">
+            <h2 id="chapter-title"></h2>
+            <p id="chapter-text"></p>
+          </div>
+          <dl id="facts" class="story-facts"></dl>
+          <p id="chapter-note" class="story-note"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="takeaway" aria-labelledby="takeaway-title">
+      <h2 id="takeaway-title" data-text="takeawayTitle">Why use a graph?</h2>
+      <p data-text="takeaway">The graph follows the patient’s anatomy. Distance bands let a node combine information from nearby tissue and farther parts of the wall. The same learned update runs at every node and can be applied to another heart mesh after building its graph.</p>
+      <a href="../#comparison" data-text="compareLink">Compare the predicted deformation with the finite-element result</a>
+    </section>
+
+    <footer>
+      <span data-text="credit">Mesh data from Rodero et al., Virtual cohort of adult healthy four-chamber heart meshes.</span>
+      <a href="https://zenodo.org/records/4590294">Zenodo 4590294</a>
+      <a href="https://github.com/D2718281828nis/Digital-heart-twin" data-text="repository">Repository</a>
+    </footer>
+  </main>
+</body>
+</html>

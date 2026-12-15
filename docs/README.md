@@ -4,6 +4,10 @@ Serve this directory from GitHub Pages as `/docs` on the publishing branch. The 
 
 For local development, run `python -m http.server --directory docs 4173` from the repository root.
 
+## Graph theory animation
+
+The `graph-theory/` subsection animates the mesh, sampled graph, three message-passing blocks and predicted deformation. It shares the original data payload and language preference with the main demo. Moving dots illustrate aggregation. The edge thickness uses trained attention weights.
+
 ## Data and regeneration
 
 `data/heart-10.json` is generated from the bundled heart 10 mesh, its first finite-element load case, the corresponding saved prediction, and the trained HeartSimSage checkpoint. The exporter checks that rerunning the model reproduces the saved displacement field. It records the actual neighbor indices, distance strata, and head-averaged attention weights from each block for three example mesh nodes.

@@ -12,7 +12,7 @@ function palette(stops) {
   });
 }
 
-function begin(canvas) {
+export function begin(canvas) {
   const {width, height} = canvas.getBoundingClientRect();
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
   const pixelWidth = Math.max(1, Math.round(width * ratio));
@@ -27,7 +27,7 @@ function begin(canvas) {
   return {ctx, width, height};
 }
 
-function transform(points, width, height) {
+export function transform(points, width, height) {
   const xs = points.map(([x]) => x);
   const zs = points.map(([, z]) => z);
   const xlo = Math.min(...xs), xhi = Math.max(...xs);
@@ -36,7 +36,7 @@ function transform(points, width, height) {
   return ([x, z]) => [width / 2 + (x - (xlo + xhi) / 2) * scale, height / 2 - (z - (zlo + zhi) / 2) * scale];
 }
 
-function outline(ctx, boundary, points, style, dashed = false) {
+export function outline(ctx, boundary, points, style, dashed = false) {
   ctx.beginPath();
   for (const [a, b] of boundary) {
     ctx.moveTo(...points[a]);
@@ -49,11 +49,11 @@ function outline(ctx, boundary, points, style, dashed = false) {
   ctx.setLineDash([]);
 }
 
-function project([x, , z]) {
+export function project([x, , z]) {
   return [x, z];
 }
 
-function displaced([x, z], vector, fraction) {
+export function displaced([x, z], vector, fraction) {
   return [x + fraction * vector[0], z + fraction * vector[2]];
 }
 
@@ -65,10 +65,40 @@ function centroidMagnitude(field, [a, b, c]) {
   return norm(field[a].map((value, axis) => (value + field[b][axis] + field[c][axis]) / 3));
 }
 
+export function displacementColors(slice) {
+  const limit = displacementLimit(slice.fem, slice.gnn);
+  const colorAt = palette(DISPLACEMENT);
+  return {limit, colors: slice.triangles.map(triangle => magnitudeColor(centroidMagnitude(slice.gnn, triangle), limit, colorAt))};
+}
+
+function displacementLimit(fem, gnn) {
+  return Math.ceil(Math.max(...fem.map(norm), ...gnn.map(norm)));
+}
+
+function magnitudeColor(value, limit, colors) {
+  return colors[Math.min(colors.length - 1, Math.round(value / limit * (colors.length - 1)))];
+}
+
+export function fillTriangles(ctx, triangles, points, colors) {
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 0.6;
+  triangles.forEach(([a, b, c], i) => {
+    ctx.beginPath();
+    ctx.moveTo(...points[a]);
+    ctx.lineTo(...points[b]);
+    ctx.lineTo(...points[c]);
+    ctx.closePath();
+    ctx.fillStyle = colors[i];
+    ctx.strokeStyle = colors[i];
+    ctx.fill();
+    ctx.stroke();
+  });
+}
+
 export function makeComparison(slice, canvases) {
   const {base, fem, gnn, triangles, boundary} = slice;
   const error = gnn.map((u, i) => u.map((value, axis) => value - fem[i][axis]));
-  const displacementMax = Math.ceil(Math.max(...fem.map(norm), ...gnn.map(norm)));
+  const displacementMax = displacementLimit(fem, gnn);
   const errorMax = Math.ceil(Math.max(...error.map(norm)));
   const extents = [...base, ...base.map((p, i) => displaced(p, fem[i], 1)), ...base.map((p, i) => displaced(p, gnn[i], 1))];
   const panels = [
@@ -83,20 +113,7 @@ export function makeComparison(slice, canvases) {
       const screen = transform(extents, width, height);
       const rest = base.map(screen);
       const positions = base.map((point, i) => screen(displaced(point, shape[i], fraction)));
-      ctx.lineJoin = "round";
-      ctx.lineWidth = 0.6;
-      triangles.forEach(([a, b, c], i) => {
-        const color = colors[Math.min(colors.length - 1, Math.round(magnitudes[i] * fraction / limit * (colors.length - 1)))];
-        ctx.beginPath();
-        ctx.moveTo(...positions[a]);
-        ctx.lineTo(...positions[b]);
-        ctx.lineTo(...positions[c]);
-        ctx.closePath();
-        ctx.fillStyle = color;
-        ctx.strokeStyle = color;
-        ctx.fill();
-        ctx.stroke();
-      });
+      fillTriangles(ctx, triangles, positions, magnitudes.map(value => magnitudeColor(value * fraction, limit, colors)));
       outline(ctx, boundary, positions, "#29494caa");
       if (fraction > 0) outline(ctx, boundary, rest, "#36565e99", true);
     }
@@ -105,7 +122,7 @@ export function makeComparison(slice, canvases) {
   return {draw, displacementMax, errorMax};
 }
 
-function dot(ctx, [x, y], radius, fill, stroke) {
+export function dot(ctx, [x, y], radius, fill, stroke) {
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.fillStyle = fill;
