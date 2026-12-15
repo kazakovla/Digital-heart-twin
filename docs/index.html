@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore a finite-element simulation and graph neural network prediction of passive filling on held-out heart 10.">
+  <title>Digital Heart Twin · Heart 10</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="#" data-text="brand">Digital Heart Twin</a>
+      <nav aria-label="Sections" data-aria="nav">
+        <a href="#comparison" data-text="compareNav">Comparison</a>
+        <a href="#inspector" data-text="inspectNav">Graph inspector</a>
+      </nav>
+      <label class="language" for="language">
+        <span lang="en">EN</span>
+        <input id="language" type="checkbox" aria-label="Русский / English">
+        <span lang="ru">RU</span>
+      </label>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="hero">
+      <div>
+        <p class="eyebrow" data-text="eyebrow">HELD-OUT HEART 10 / PASSIVE FILLING</p>
+        <h1 data-text="title">How pressure deforms a heart</h1>
+        <p class="intro" data-text="intro">Compare a finite-element simulation with a graph neural network prediction, then follow the model from mesh node to displacement.</p>
+      </div>
+      <dl class="summary">
+        <div><dt data-text="lvPressure">Left ventricular pressure</dt><dd id="pressure">—</dd></div>
+        <div><dt data-text="fieldError">Relative field error</dt><dd id="relative-error">—</dd></div>
+        <div><dt data-text="cpuSpeed">CPU benchmark speedup</dt><dd id="speed">—</dd></div>
+      </dl>
+    </div>
+
+    <p id="status" class="status" role="status" data-text="loading">Loading heart 10…</p>
+    <noscript><p>Enable JavaScript to use this demo. Включите JavaScript для работы с демонстрацией.</p></noscript>
+
+    <section id="comparison" aria-labelledby="compare-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="compare-title" data-text="compareTitle">One heart, two solutions</h2>
+          <p data-text="compareIntro">The same longitudinal section through both ventricles.</p>
+        </div>
+        <div class="playback">
+          <button id="play" class="action" type="button" disabled data-text="play">Play deformation</button>
+          <label for="morph"><span data-text="deformation">Deformation</span> <output id="morph-value" for="morph">100%</output></label>
+          <input type="range" id="morph" min="0" max="100" value="100" disabled>
+        </div>
+      </div>
+
+      <div class="views">
+        <figure>
+          <figcaption><h3 data-text="fem">Finite-element reference</h3><span data-text="displacement">Displacement</span></figcaption>
+          <canvas id="fem-view" role="img" aria-label="Finite-element displacement in the heart section" data-aria="femAria"></canvas>
+          <div class="legend"><span>0</span><span class="ramp displacement-ramp"></span><span id="fem-scale">—</span></div>
+        </figure>
+        <figure>
+          <figcaption><h3 data-text="gnn">Graph neural network</h3><span data-text="displacement">Displacement</span></figcaption>
+          <canvas id="gnn-view" role="img" aria-label="Graph neural network displacement in the heart section" data-aria="gnnAria"></canvas>
+          <div class="legend"><span>0</span><span class="ramp displacement-ramp"></span><span id="gnn-scale">—</span></div>
+        </figure>
+        <figure>
+          <figcaption><h3 data-text="error">Prediction error</h3><span data-text="vectorDifference">Vector difference</span></figcaption>
+          <canvas id="error-view" role="img" aria-label="Magnitude of the displacement vector error on the finite-element section" data-aria="errorAria"></canvas>
+          <div class="legend"><span>0</span><span class="ramp error-ramp"></span><span id="error-scale">—</span></div>
+        </figure>
+      </div>
+
+      <div class="comparison-notes">
+        <p data-text="morphNote">The slider interpolates from the unloaded outline to the loaded shape at one fixed pressure. Color shows displacement magnitude or vector error in millimetres.</p>
+        <div class="case-metrics">
+          <p id="volumes"></p>
+          <p id="benchmark"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="inspector" aria-labelledby="inspect-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="inspect-title" data-text="inspectTitle">Follow one mesh node</h2>
+          <p data-text="inspectIntro">Inspect the saved graph and the weights from the trained model for this load case.</p>
+        </div>
+        <label class="control" for="node"><span data-text="node">Mesh node</span><select id="node" disabled></select></label>
+      </div>
+      <div class="stepper" role="group" aria-label="Model stages" data-aria="steps">
+        <button type="button" data-step="0" aria-pressed="true" disabled data-text="meshStep">1. Mesh &amp; features</button>
+        <button type="button" data-step="1" aria-pressed="false" disabled data-text="neighborStep">2. Neighbors</button>
+        <button type="button" data-step="2" aria-pressed="false" disabled data-text="attentionStep">3. Attention</button>
+        <button type="button" data-step="3" aria-pressed="false" disabled data-text="outputStep">4. Displacement</button>
+      </div>
+      <div class="inspector-grid">
+        <figure class="graph-card">
+          <figcaption><h3 data-text="graphTitle">Graph on the heart mesh</h3><span data-text="projection">Long-axis projection</span></figcaption>
+          <canvas id="graph-view" role="img" aria-label="Selected mesh node and its neighborhood projected onto the heart section" data-aria="graphAria"></canvas>
+          <div id="bands" class="bands" hidden></div>
+        </figure>
+        <div class="step-card">
+          <div class="step-content">
+            <h3 id="step-title"></h3>
+            <p id="step-description" role="status"></p>
+            <label class="control" id="layer-control" for="layer" hidden><span data-text="layer">Attention block</span><select id="layer"></select></label>
+            <label class="control" id="neighbor-control" for="neighbor" hidden><span data-text="edge">Inspect edge</span><select id="neighbor"></select></label>
+            <div id="step-details"></div>
+          </div>
+          <div class="step-actions">
+            <button id="previous" type="button" disabled data-text="previous">Previous</button>
+            <button id="next" type="button" disabled data-text="next">Next step</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span data-text="credit">Mesh data from Rodero et al., Virtual cohort of adult healthy four-chamber heart meshes.</span>
+      <a href="https://zenodo.org/records/4590294">Zenodo 4590294</a>
+      <a href="https://github.com/D2718281828nis/Digital-heart-twin" data-text="repository">Repository</a>
+    </footer>
+  </main>
+</body>
+</html>
